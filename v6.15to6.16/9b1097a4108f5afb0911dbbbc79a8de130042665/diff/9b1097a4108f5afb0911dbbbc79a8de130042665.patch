@@ -1,0 +1,39 @@
+From 9b1097a4108f5afb0911dbbbc79a8de130042665 Mon Sep 17 00:00:00 2001
+From: Breno Leitao <leitao@debian.org>
+Date: Tue, 15 Apr 2025 12:28:59 -0700
+Subject: vxlan: Use nlmsg_payload in vxlan_vnifilter_dump
+
+Leverage the new nlmsg_payload() helper to avoid checking for message
+size and then reading the nlmsg data.
+
+Signed-off-by: Breno Leitao <leitao@debian.org>
+Reviewed-by: Kuniyuki Iwashima <kuniyu@amazon.com>
+Link: https://patch.msgid.link/20250415-nlmsg_v2-v1-8-a1c75d493fd7@debian.org
+Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+---
+ drivers/net/vxlan/vxlan_vnifilter.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/net/vxlan/vxlan_vnifilter.c b/drivers/net/vxlan/vxlan_vnifilter.c
+index 6e6e9f05509ab0..d0753776d3394a 100644
+--- a/drivers/net/vxlan/vxlan_vnifilter.c
++++ b/drivers/net/vxlan/vxlan_vnifilter.c
+@@ -411,13 +411,12 @@ static int vxlan_vnifilter_dump(struct sk_buff *skb, struct netlink_callback *cb
+ 	struct tunnel_msg *tmsg;
+ 	struct net_device *dev;
+ 
+-	if (cb->nlh->nlmsg_len < nlmsg_msg_size(sizeof(struct tunnel_msg))) {
++	tmsg = nlmsg_payload(cb->nlh, sizeof(*tmsg));
++	if (!tmsg) {
+ 		NL_SET_ERR_MSG(cb->extack, "Invalid msg length");
+ 		return -EINVAL;
+ 	}
+ 
+-	tmsg = nlmsg_data(cb->nlh);
+-
+ 	if (tmsg->flags & ~TUNNEL_MSG_VALID_USER_FLAGS) {
+ 		NL_SET_ERR_MSG(cb->extack, "Invalid tunnelmsg flags in ancillary header");
+ 		return -EINVAL;
+-- 
+cgit 1.2.3-korg
+
